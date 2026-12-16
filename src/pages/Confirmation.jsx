@@ -70,6 +70,20 @@ export default function Confirmation() {
     setBooking(loadLastBooking());
   }, [booking, redirectStatus, pending]);
 
+  // Report the finished booking to Google Analytics once per booking (the booking stays saved on reload).
+  useEffect(() => {
+    if (!booking || typeof window.gtag !== 'function') return;
+    const key = `ga_booking_${booking.id}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    window.gtag('event', 'booking_completed', {
+      value: Number(booking.total) || 0,
+      currency: 'USD',
+      service: booking.service,
+      payment_status: booking.payment_status === 'Paid' ? 'Paid' : 'Pay Later',
+    });
+  }, [booking]);
+
   if (finishing) {
     return (
       <section className="book-page">
