@@ -42,6 +42,7 @@ export const ID_PREFIX = 'BON-';
 export const TIMEZONE = 'America/Los_Angeles';
 export const PREPAY_CODE = 'PREPAY';
 export const PREPAY_DISCOUNT = 15;
+export const COUPONS = { [PREPAY_CODE]: PREPAY_DISCOUNT, XMAS: 25 }; // must match worker/worker.js
 
 // Interior packages (pick one)
 export const PACKAGES = [

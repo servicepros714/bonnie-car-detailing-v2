@@ -5,7 +5,7 @@ import { Elements, PaymentElement, ExpressCheckoutElement, useElements, useStrip
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Lock, LoaderCircle, ShieldCheck, Tag } from 'lucide-react';
-import { PREPAY_CODE, PREPAY_DISCOUNT } from '../data/site';
+import { COUPONS, PREPAY_CODE, PREPAY_DISCOUNT } from '../data/site';
 import { fromDateKey } from '../utils/time';
 import {
   apiConfigured,
@@ -120,7 +120,7 @@ export default function Checkout() {
   const pending = useMemo(() => loadPending(), []);
 
   const [code, setCode] = useState('');
-  const [applied, setApplied] = useState(false);
+  const [applied, setApplied] = useState(''); // the applied code, or ''
   const [clientSecret, setClientSecret] = useState('');
   const [intentError, setIntentError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -130,7 +130,7 @@ export default function Checkout() {
   }, [pending, navigate]);
 
   const subtotal = pending?.subtotal || 0;
-  const discount = applied ? PREPAY_DISCOUNT : 0;
+  const discount = applied ? COUPONS[applied] : 0;
   const total = subtotal - discount;
 
   // Create / refresh the PaymentIntent whenever the total changes
@@ -140,7 +140,7 @@ export default function Checkout() {
     setClientSecret('');
     setIntentError('');
     // The Worker prices the payment from the selected services and coupon.
-    createPaymentIntent(pending, applied ? PREPAY_CODE : '')
+    createPaymentIntent(pending, applied)
       .then((d) => {
         if (!alive) return;
         if (!d.clientSecret) throw new Error('Could not start payment.');
@@ -157,10 +157,11 @@ export default function Checkout() {
   if (!pending) return null;
 
   function applyCode(value = code) {
-    if (value.trim().toUpperCase() === PREPAY_CODE) {
-      setApplied(true);
+    const c = value.trim().toUpperCase();
+    if (COUPONS[c]) {
+      setApplied(c);
       setCode('');
-      toast.success(`$${PREPAY_DISCOUNT} prepay discount applied`);
+      toast.success(`$${COUPONS[c]} discount applied`);
     } else {
       toast.error('That code is not valid.');
     }
@@ -233,8 +234,8 @@ export default function Checkout() {
           </div>
           {applied && (
             <div className="summary-row discount">
-              <span>Prepay discount ({PREPAY_CODE})</span>
-              <span>−${PREPAY_DISCOUNT}</span>
+              <span>Discount ({applied})</span>
+              <span>−${discount}</span>
             </div>
           )}
           <div className="summary-row total">
@@ -249,9 +250,9 @@ export default function Checkout() {
         {!stripeReady ? null : applied ? (
           <div className="coupon-applied">
             <span>
-              <Tag size={14} style={{ verticalAlign: '-2px' }} /> {PREPAY_CODE} applied — you save ${PREPAY_DISCOUNT}
+              <Tag size={14} style={{ verticalAlign: '-2px' }} /> {applied} applied — you save ${discount}
             </span>
-            <button type="button" onClick={() => setApplied(false)}>
+            <button type="button" onClick={() => setApplied('')}>
               Remove
             </button>
           </div>
